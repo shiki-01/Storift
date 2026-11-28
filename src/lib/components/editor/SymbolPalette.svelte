@@ -4,13 +4,20 @@
 	 * 最近使った記号は、この端末にだけ覚える(最大 10 個)。
 	 * ボタンはエディタの選択範囲を奪わないよう、pointerdown の既定動作を止める。
 	 */
-	import { SYMBOL_GROUPS, type SymbolItem } from '$lib/utils/symbols';
+	import { SYMBOL_GROUPS, searchSymbols, type SymbolItem } from '$lib/utils/symbols';
 
 	interface Props {
 		onpick: (item: SymbolItem) => void;
+		/** 検索欄を出す(スマホのシート) */
+		searchable?: boolean;
+		/** 指で押しやすい大きさにする(スマホのシート) */
+		large?: boolean;
 	}
 
-	let { onpick }: Props = $props();
+	let { onpick, searchable = false, large = false }: Props = $props();
+
+	let query = $state('');
+	const results = $derived(searchSymbols(query));
 
 	const RECENT_KEY = 'storift:recent-symbols';
 	const RECENT_MAX = 10;
@@ -61,19 +68,39 @@
 	</div>
 {/snippet}
 
-<div class="palette" data-testid="symbol-palette">
-	{#if recent.length > 0}
-		<section>
-			<h3>最近使った記号</h3>
-			{@render grid(recent)}
-		</section>
+<div class="palette" class:large data-testid="symbol-palette">
+	{#if searchable}
+		<input
+			class="search"
+			type="search"
+			placeholder="記号を探す(かっこ、てん、ほし…)"
+			aria-label="記号を探す"
+			bind:value={query}
+		/>
 	{/if}
-	{#each SYMBOL_GROUPS as group (group.id)}
+	{#if results}
 		<section>
-			<h3>{group.label}</h3>
-			{@render grid(group.items)}
+			<h3>検索結果</h3>
+			{#if results.length > 0}
+				{@render grid(results)}
+			{:else}
+				<p class="hint">見つかりませんでした。</p>
+			{/if}
 		</section>
-	{/each}
+	{:else}
+		{#if recent.length > 0}
+			<section>
+				<h3>最近使った記号</h3>
+				{@render grid(recent)}
+			</section>
+		{/if}
+		{#each SYMBOL_GROUPS as group (group.id)}
+			<section>
+				<h3>{group.label}</h3>
+				{@render grid(group.items)}
+			</section>
+		{/each}
+	{/if}
 	<p class="hint">括弧は、選んでいる文字を囲みます。</p>
 </div>
 
@@ -126,6 +153,36 @@
 
 	.sym:active {
 		background: color-mix(in srgb, var(--color-primary) 18%, var(--color-surface));
+	}
+
+	.search {
+		width: 100%;
+		height: 38px;
+		padding: 0 12px;
+		border: 1px solid var(--color-border);
+		border-radius: 10px;
+		background: var(--color-background);
+		color: var(--color-text);
+		font-size: 16px;
+	}
+
+	.palette.large {
+		padding: 4px 16px calc(16px + var(--safe-bottom, 0px));
+	}
+
+	.large .grid {
+		grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+		gap: 6px;
+	}
+
+	.large .sym {
+		height: 44px;
+		border-radius: 8px;
+		font-size: 17px;
+	}
+
+	.large h3 {
+		font-size: 12px;
 	}
 
 	.hint {

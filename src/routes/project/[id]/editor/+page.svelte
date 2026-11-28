@@ -270,6 +270,30 @@
 				: null;
 	}
 
+	// 記号のシート(スマホ)。開いている間はエディタに inputmode="none" を付け、記号を入れるために
+	// エディタへフォーカスを戻してもキーボードが出ないようにする。閉じたら外して、キーボードを戻す
+	let showSymbolSheet = $state(false);
+
+	function openSymbolSheet() {
+		if (!editable || !editorDiv) return;
+		const selection = window.getSelection();
+		symbolSelection =
+			selection && selection.rangeCount > 0 && editorDiv.contains(selection.anchorNode)
+				? rangeTextOffsets(editorDiv, selection.getRangeAt(0))
+				: null;
+		editorDiv.inputMode = 'none';
+		showSymbolSheet = true;
+	}
+
+	function onSymbolSheetClosed() {
+		if (!editorDiv) return;
+		editorDiv.removeAttribute('inputmode');
+		if (!editable) return;
+		// 閉じる操作(タップ)の中でフォーカスを戻すので、iOS でもキーボードが出る
+		editorDiv.focus({ preventScroll: true });
+		if (symbolSelection) selectTextRange(editorDiv, symbolSelection.start, symbolSelection.end);
+	}
+
 	// 拡張が無効になったら、開いているポップアップも閉じる
 	$effect(() => {
 		if (extPopoverOpen && !extPopoverItem) extPopoverOpen = false;
@@ -2875,6 +2899,7 @@
 					onPrev={() => goToScene(prevScene)}
 					onNext={() => goToScene(nextScene)}
 					onDismiss={dismissKeyboard}
+					onSymbols={editable ? openSymbolSheet : undefined}
 				/>
 			{/if}
 		{/if}
@@ -2882,6 +2907,10 @@
 </div>
 
 <!-- スマホ: 章・シーン一覧 -->
+<Sheet bind:open={showSymbolSheet} title="記号" size="half" onClose={onSymbolSheetClosed}>
+	<SymbolPalette onpick={pickSymbol} searchable large />
+</Sheet>
+
 <Sheet bind:open={showSceneSheet} title="章・シーン" size="half">
 	{@render sceneList()}
 </Sheet>

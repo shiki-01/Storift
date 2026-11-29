@@ -16,9 +16,11 @@
 		onPrev?: () => void;
 		onNext?: () => void;
 		onDismiss?: () => void;
+		/** 記号のシートを開く */
+		onSymbols?: () => void;
 	}
 
-	let { hasPrev = false, hasNext = false, onPrev, onNext, onDismiss }: Props = $props();
+	let { hasPrev = false, hasNext = false, onPrev, onNext, onDismiss, onSymbols }: Props = $props();
 
 	const inserts: { kind: InsertKind; label: string; aria: string; wide?: boolean }[] = [
 		{ kind: 'kagi', label: '「」', aria: 'かぎ括弧' },
@@ -39,6 +41,16 @@
 
 <div class="assist" role="toolbar" aria-label="入力補助">
 	<div class="assist-scroll">
+		{#if onSymbols}
+			<button
+				class="key wide symbols"
+				aria-label="記号を選んで入れる"
+				data-testid="assist-symbols"
+				onpointerdown={keepFocus}
+				onclick={() => onSymbols?.()}>記号</button
+			>
+			<span class="divider"></span>
+		{/if}
 		{#each inserts as item (item.kind)}
 			<button
 				class="key"
@@ -173,6 +185,12 @@
 	.key.wide {
 		min-width: 52px;
 		font-size: 13px;
+	}
+
+	.key.symbols {
+		background: var(--color-primary);
+		border-color: var(--color-primary);
+		color: var(--color-background);
 	}
 
 	.key:active {

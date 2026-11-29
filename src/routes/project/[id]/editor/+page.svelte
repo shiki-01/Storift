@@ -270,6 +270,30 @@
 				: null;
 	}
 
+	// 記号のシート(スマホ)。開いている間はエディタに inputmode="none" を付け、記号を入れるために
+	// エディタへフォーカスを戻してもキーボードが出ないようにする。閉じたら外して、キーボードを戻す
+	let showSymbolSheet = $state(false);
+
+	function openSymbolSheet() {
+		if (!editable || !editorDiv) return;
+		const selection = window.getSelection();
+		symbolSelection =
+			selection && selection.rangeCount > 0 && editorDiv.contains(selection.anchorNode)
+				? rangeTextOffsets(editorDiv, selection.getRangeAt(0))
+				: null;
+		editorDiv.inputMode = 'none';
+		showSymbolSheet = true;
+	}
+
+	function onSymbolSheetClosed() {
+		if (!editorDiv) return;
+		editorDiv.removeAttribute('inputmode');
+		if (!editable) return;
+		// 閉じる操作(タップ)の中でフォーカスを戻すので、iOS でもキーボードが出る
+		editorDiv.focus({ preventScroll: true });
+		if (symbolSelection) selectTextRange(editorDiv, symbolSelection.start, symbolSelection.end);
+	}
+
 	// 拡張が無効になったら、開いているポップアップも閉じる
 	$effect(() => {
 		if (extPopoverOpen && !extPopoverItem) extPopoverOpen = false;
@@ -2779,6 +2803,9 @@
 								class="editor-page"
 								class:typewriter={editorStore.typewriter}
 								class:with-m-bar={viewport.isMobile && !editorStore.focusMode}
+								style:--keyboard-space={viewport.isKeyboardOpen
+									? `${viewport.keyboardHeight}px`
+									: '0px'}
 							>
 								<!-- contentEditable div。本文はテンプレートで描かない(Svelte がテキストノードを書き戻すと、
 								     入力のたびにカーソルが先頭へ戻る)。中身は editorStore.content との差分を見て書き込む $effect と、
@@ -2875,6 +2902,7 @@
 					onPrev={() => goToScene(prevScene)}
 					onNext={() => goToScene(nextScene)}
 					onDismiss={dismissKeyboard}
+					onSymbols={editable ? openSymbolSheet : undefined}
 				/>
 			{/if}
 		{/if}
@@ -2882,6 +2910,10 @@
 </div>
 
 <!-- スマホ: 章・シーン一覧 -->
+<Sheet bind:open={showSymbolSheet} title="記号" size="half" onClose={onSymbolSheetClosed}>
+	<SymbolPalette onpick={pickSymbol} searchable large />
+</Sheet>
+
 <Sheet bind:open={showSceneSheet} title="章・シーン" size="half">
 	{@render sceneList()}
 </Sheet>
@@ -4744,6 +4776,9 @@
 
 		.editor-page {
 			padding: 16px 16px 24px !important;
+			/* 本文の末尾を、キーボードより上までスクロールで持ち上げられるようにする。
+			   キーボードの高さ(測れないときも、一般的な高さを見込んだ画面の 40%)の余白を常に取る */
+			padding-bottom: calc(24px + max(var(--keyboard-space, 0px), 40dvh)) !important;
 			max-width: 100%;
 			border-radius: 0 !important;
 		}
@@ -4755,7 +4790,7 @@
 
 		/* タイプライタースクロール時は最終行も画面の途中まで持ち上げられるよう余白を足す */
 		.editor-page.typewriter {
-			padding-bottom: 45dvh !important;
+			padding-bottom: max(var(--keyboard-space, 0px), 45dvh) !important;
 		}
 
 		.editor-text {

@@ -112,6 +112,27 @@ async function main() {
 			(await content(page)).includes('霧の中へ※「台詞」'),
 			await content(page)
 		);
+
+		console.log('[作品一覧に戻る]');
+		await page.locator(EDITOR).evaluate((el) => el.blur());
+		await sleep(200);
+		await page.locator('button[aria-label="その他の操作"]').click();
+		const home = page.locator('[data-testid="action-go-home"]');
+		await home.waitFor({ timeout: 5000 });
+		const last = await page.evaluate(() => {
+			const buttons = [...document.querySelectorAll('.actions button')];
+			return buttons.at(-1)?.getAttribute('data-testid');
+		});
+		check('「操作」の一番下に「作品一覧に戻る」がある', last === 'action-go-home', last);
+		await home.click();
+		await page.waitForURL(/\/home$/, { timeout: 10_000 });
+		check('作品一覧へ移動する', page.url().endsWith('/home'), page.url());
+		const saved = await page.evaluate(async (projectId) => {
+			const { scenesDB } = await import('/src/lib/db/index.ts');
+			const scenes = await scenesDB.getByProjectId(projectId);
+			return scenes.map((s) => s.content).join('|');
+		}, pid);
+		check('移動の前に本文が保存される', saved.includes('霧の中へ※「台詞」'), saved);
 	} finally {
 		await browser.close();
 		vite.stop();

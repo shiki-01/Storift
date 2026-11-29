@@ -2803,6 +2803,9 @@
 								class="editor-page"
 								class:typewriter={editorStore.typewriter}
 								class:with-m-bar={viewport.isMobile && !editorStore.focusMode}
+								style:--keyboard-space={viewport.isKeyboardOpen
+									? `${viewport.keyboardHeight}px`
+									: '0px'}
 							>
 								<!-- contentEditable div。本文はテンプレートで描かない(Svelte がテキストノードを書き戻すと、
 								     入力のたびにカーソルが先頭へ戻る)。中身は editorStore.content との差分を見て書き込む $effect と、
@@ -4773,6 +4776,9 @@
 
 		.editor-page {
 			padding: 16px 16px 24px !important;
+			/* 本文の末尾を、キーボードより上までスクロールで持ち上げられるようにする。
+			   キーボードの高さ(測れないときも、一般的な高さを見込んだ画面の 40%)の余白を常に取る */
+			padding-bottom: calc(24px + max(var(--keyboard-space, 0px), 40dvh)) !important;
 			max-width: 100%;
 			border-radius: 0 !important;
 		}
@@ -4784,7 +4790,7 @@
 
 		/* タイプライタースクロール時は最終行も画面の途中まで持ち上げられるよう余白を足す */
 		.editor-page.typewriter {
-			padding-bottom: 45dvh !important;
+			padding-bottom: max(var(--keyboard-space, 0px), 45dvh) !important;
 		}
 
 		.editor-text {

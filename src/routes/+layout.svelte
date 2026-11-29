@@ -123,10 +123,12 @@
 		viewport.isMobile && isProjectPage && !viewport.isKeyboardOpen && !editorStore.focusMode
 	);
 
-	// キーボード表示中は画面全体を visualViewport に合わせ、入力欄がキーボードに隠れないようにする
+	// キーボード表示中は画面全体を visualViewport に合わせ、入力欄がキーボードに隠れないようにする。
+	// - 外枠は flex: 1 で伸びるので、flex: none にしないと高さの指定が効かない(補助バーがキーボードの裏に回る)
+	// - 外枠はページの先頭に置かれているので、ページ自体のスクロール(iOS)も含めた pageTop だけ動かす
 	let shellStyle = $derived(
 		viewport.isMobile && viewport.isKeyboardOpen
-			? `height:${viewport.height}px;transform:translateY(${viewport.offsetTop}px);`
+			? `flex:none;height:${viewport.height}px;transform:translateY(${viewport.pageTop}px);`
 			: ''
 	);
 

@@ -3199,6 +3199,14 @@
 				)}
 			</section>
 		{/if}
+
+		<!-- スマホのエディタには上部の戻るボタンが無いので、作品一覧へはここから戻る
+		     (未保存の変更は beforeNavigate で保存される) -->
+		<section class="act-group" aria-label="移動">
+			{@render actionBtn('folders', '作品一覧に戻る', () => void goto(resolve('/home')), {
+				testid: 'action-go-home'
+			})}
+		</section>
 	</div>
 </Sheet>
 
